@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro de Paseos de Perros</title>
+    <style>
+        /* TODOS LOS ESTILOS DEL FORMULARIO ANTERIOR */
+        :root {
+            --primary: #4a6fa5;
+            --secondary: #6b8cbc;
+            --accent: #ff7e5f;
+            --light: #f5f7fa;
+            --dark: #2c3e50;
+            --success: #2ecc71;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: var(--dark);
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        /* ... (MANTENER TODOS LOS ESTILOS ANTERIORES COMPLETOS) ... */
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🐕 Registro de Paseos de Perros</h1>
+            <p>Completa la información del paseo - Los datos se guardan automáticamente</p>
+        </header>
+        
+        <div class="form-container">
+            <div id="message" class="message hidden"></div>
+            
+            <!-- SECCIÓN DE PASEADOR -->
+            <div class="form-section">
+                <h2>👤 Información del Paseador</h2>
+                <div class="form-group">
+                    <label for="paseador" class="required">Paseador:</label>
+                    <select id="paseador" name="paseador" required>
+                        <option value="">Selecciona un paseador</option>
+                        <option value="Juan Pérez">Juan Pérez</option>
+                        <option value="María García">María García</option>
+                        <option value="Carlos López">Carlos López</option>
+                        <option value="Ana Rodríguez">Ana Rodríguez</option>
+                        <option value="David Martínez">David Martínez</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- SECCIÓN DE FECHA Y HORARIO -->
+            <div class="form-section">
+                <h2>📅 Fecha y Horario</h2>
+                <div class="form-group">
+                    <label for="fecha" class="required">Fecha del paseo:</label>
+                    <input type="date" id="fecha" name="fecha" required>
+                </div>
+                
+                <div class="time-inputs">
+                    <div class="form-group">
+                        <label for="inicio" class="required">Hora de inicio:</label>
+                        <input type="time" id="inicio" name="inicio" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="fin" class="required">Hora de finalización:</label>
+                        <input type="time" id="fin" name="fin" required>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- SECCIÓN DE MASCOTAS -->
+            <div class="form-section">
+                <h2>🐕 Mascotas en el Paseo</h2>
+                <p>Selecciona entre 1 y 8 perros haciendo clic en sus tarjetas:</p>
+                
+                <div class="dogs-grid" id="dogs-grid">
+                    <!-- Las tarjetas de perros se generarán con JavaScript -->
+                </div>
+                
+                <div class="selected-dogs">
+                    <h3>Perros seleccionados: <span id="selected-count">0</span>/8</h3>
+                    <div class="selected-list" id="selected-list">
+                        <!-- Los perros seleccionados aparecerán aquí -->
+                    </div>
+                </div>
+            </div>
+            
+            <!-- SECCIÓN DE OBSERVACIONES -->
+            <div class="form-section">
+                <h2>📝 Observaciones</h2>
+                <div class="form-group">
+                    <label for="observaciones">Observaciones adicionales:</label>
+                    <textarea id="observaciones" name="observaciones" rows="4" placeholder="Si no encuentras el nombre de una mascota, escríbelo aquí. También puedes agregar cualquier incidente u observación importante..."></textarea>
+                </div>
+            </div>
+            
+            <!-- BOTONES DE ACCIÓN -->
+            <div class="actions">
+                <button type="button" class="btn btn-primary" onclick="limpiarFormulario()">
+                    🗑️ Limpiar Formulario
+                </button>
+                <button type="button" class="btn btn-success" onclick="guardarRegistro()">
+                    💾 Guardar Registro
+                </button>
+                <button type="button" class="btn btn-success" onclick="exportarAExcel()">
+                    📊 Exportar a Excel
+                </button>
+            </div>
+        </div>
+
+        <!-- NUEVA SECCIÓN: REGISTROS GUARDADOS -->
+        <div class="records-section">
+            <div class="records-header">
+                <h2>📋 Registros Guardados</h2>
+                <div>
+                    <button type="button" class="btn btn-info" onclick="cargarRegistros()">
+                        🔄 Actualizar Lista
+                    </button>
+                    <button type="button" class="btn btn-warning" onclick="exportarTodosLosDatos()">
+                        📤 Exportar Todos los Datos
+                    </button>
+                    <button type="button" class="btn btn-danger" onclick="limpiarTodosLosRegistros()">
+                        🗑️ Limpiar Todo
+                    </button>
+                </div>
+            </div>
+
+            <div id="records-message" class="message hidden"></div>
+
+            <div id="records-list" class="records-list">
+                <!-- Los registros guardados aparecerán aquí -->
+            </div>
+
+            <div id="no-records" class="message info">
+                No hay registros guardados aún. Los registros aparecerán aquí después de guardarlos.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =============================================
+        // CONFIGURACIÓN Y DATOS
+        // =============================================
+        const mascotas = [
+            { id: 1, nombre: "Max", raza: "Labrador" },
+            { id: 2, nombre: "Luna", raza: "Pastor Alemán" },
+            { id: 3, nombre: "Toby", raza: "Golden Retriever" },
+            { id: 4, nombre: "Bella", raza: "Bulldog Francés" },
+            { id: 5, nombre: "Rocky", raza: "Boxer" },
+            { id: 6, nombre: "Coco", raza: "Chihuahua" },
+            { id: 7, nombre: "Daisy", raza: "Beagle" },
+            { id: 8, nombre: "Bruno", raza: "Rottweiler" },
+            { id: 9, nombre: "Molly", raza: "Dálmata" },
+            { id: 10, nombre: "Zeus", raza: "Husky Siberiano" },
+            { id: 11, nombre: "Lola", raza: "Poodle" },
+            { id: 12, nombre: "Charlie", raza: "Border Collie" }
+        ];
+
+        let perrosSeleccionados = [];
+        const maxPerros = 8;
+        const CLAVE_ALMACENAMIENTO = 'registros_paseos_perros';
+
+        // =============================================
+        // FUNCIONES DE INICIALIZACIÓN
+        // =============================================
+        document.addEventListener('DOMContentLoaded', function() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('fecha').value = today;
+            generarMosaicoPerros();
+            actualizarContador();
+            cargarRegistros(); // Cargar registros existentes al iniciar
+        });
+
+        // =============================================
+        // FUNCIONES DEL FORMULARIO
+        // =============================================
+        function generarMosaicoPerros() {
+            const grid = document.getElementById('dogs-grid');
+            grid.innerHTML = '';
+            
+            mascotas.forEach(mascota => {
+                const card = document.createElement('div');
+                card.className = 'dog-card';
+                card.innerHTML = `
+                    <div class="dog-icon">🐕</div>
+                    <div class="dog-name">${mascota.nombre}</div>
+                    <div class="dog-breed">${mascota.raza}</div>
+                    <input type="checkbox" id="dog-${mascota.id}" value="${mascota.nombre}">
+                `;
+                
+                card.addEventListener('click', () => togglePerroSeleccionado(mascota));
+                grid.appendChild(card);
+            });
+        }
+
+        function togglePerroSeleccionado(mascota) {
+            const index = perrosSeleccionados.findIndex(p => p.id === mascota.id);
+            
+            if (index === -1) {
+                if (perrosSeleccionados.length < maxPerros) {
+                    perrosSeleccionados.push(mascota);
+                    actualizarVistaSeleccionados();
+                } else {
+                    mostrarMensaje(`Máximo ${maxPerros} perros permitidos por paseo`, 'error');
+                }
+            } else {
+                perrosSeleccionados.splice(index, 1);
+                actualizarVistaSeleccionados();
+            }
+            
+            actualizarContador();
+        }
+
+        function actualizarVistaSeleccionados() {
+            const selectedList = document.getElementById('selected-list');
+            selectedList.innerHTML = '';
+            
+            perrosSeleccionados.forEach(mascota => {
+                const tag = document.createElement('div');
+                tag.className = 'selected-tag';
+                tag.innerHTML = `
+                    ${mascota.nombre}
+                    <span class="remove-dog" onclick="quitarPerro(${mascota.id})">×</span>
+                `;
+                selectedList.appendChild(tag);
+            });
+            
+            document.querySelectorAll('.dog-card').forEach(card => {
+                const checkbox = card.querySelector('input');
+                const mascotaId = parseInt(checkbox.id.replace('dog-', ''));
+                const estaSeleccionado = perrosSeleccionados.some(p => p.id === mascotaId);
+                
+                if (estaSeleccionado) {
+                    card.classList.add('selected');
+                    checkbox.checked = true;
+                } else {
+                    card.classList.remove('selected');
+                    checkbox.checked = false;
+                }
+            });
+        }
+
+        function quitarPerro(id) {
+            perrosSeleccionados = perrosSeleccionados.filter(p => p.id !== id);
+            actualizarVistaSeleccionados();
+            actualizarContador();
+        }
+
+        function actualizarContador() {
+            document.getElementById('selected-count').textContent = perrosSeleccionados.length;
+        }
+
+        // =============================================
+        // FUNCIONES DE ALMACENAMIENTO
+        // =============================================
+        function guardarRegistro() {
+            if (!validarFormulario()) {
+                mostrarMensaje('Por favor, completa todos los campos requeridos', 'error');
+                return;
+            }
+
+            const registro = {
+                id: Date.now(),
+                paseador: document.getElementById('paseador').value,
+                fecha: document.getElementById('fecha').value,
+                inicio: document.getElementById('inicio').value,
+                fin: document.getElementById('fin').value,
+                perros: perrosSeleccionados.map(p => p.nombre),
+                observaciones: document.getElementById('observaciones').value,
+                timestamp: new Date().toISOString()
+            };
+
+            // Guardar en localStorage
+            const registrosExistentes = obtenerRegistros();
+            registrosExistentes.unshift(registro); // Agregar al inicio
+            localStorage.setItem(CLAVE_ALMACENAMIENTO, JSON.stringify(registrosExistentes));
+
+            mostrarMensaje('✅ Registro guardado correctamente', 'success');
+            cargarRegistros();
+            limpiarFormulario();
+        }
+
+        function obtenerRegistros() {
+            try {
+                const registros = localStorage.getItem(CLAVE_ALMACENAMIENTO);
+                return registros ? JSON.parse(registros) : [];
+            } catch (error) {
+                console.error('Error al leer registros:', error);
+                return [];
+            }
+        }
+
+        function cargarRegistros() {
+            const registros = obtenerRegistros();
+            const recordsList = document.getElementById('records-list');
+            const noRecords = document.getElementById('no-records');
+
+            if (registros.length === 0) {
+                recordsList.innerHTML = '';
+                noRecords.classList.remove('hidden');
+                mostrarMensajeRegistros('No hay registros guardados.', 'info');
+                return;
+            }
+
+            noRecords.classList.add('hidden');
+            
+            let html = '';
+            registros.forEach(registro => {
+                html += `
+                    <div class="record-item">
+                        <div class="record-date">
+                            📅 ${new Date(registro.timestamp).toLocaleDateString('es-ES', { 
+                                weekday: 'long', 
+                                year: 'numeric', 
+                                month: 'long', 
+                                day: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit'
+                            })}
+                        </div>
+                        <div class="record-details">
+                            <div class="record-detail">
+                                <strong>Paseador:</strong><br>
+                                ${registro.paseador}
+                            </div>
+                            <div class="record-detail">
+                                <strong>Fecha:</strong><br>
+                                ${registro.fecha}
+                            </div>
+                            <div class="record-detail">
+                                <strong>Horario:</strong><br>
+                                ${registro.inicio} - ${registro.fin}
+                            </div>
+                            <div class="record-detail">
+                                <strong>Perros:</strong><br>
+                                ${registro.perros.length}
+                            </div>
+                        </div>
+                        
+                        <div class="record-dogs">
+                            <strong>Perros en el paseo:</strong>
+                            <div class="dogs-list">
+                                ${registro.perros.map(perro => `
+                                    <span class="dog-tag">${perro}</span>
+                                `).join('')}
+                            </div>
+                        </div>
+                        
+                        ${registro.observaciones ? `
+                            <div class="record-notes">
+                                <strong>Observaciones:</strong><br>
+                                ${registro.observaciones}
+                            </div>
+                        ` : ''}
+                        
+                        <button type="button" class="btn btn-danger btn-small" onclick="eliminarRegistro(${registro.id})">
+                            🗑️ Eliminar este registro
+                        </button>
+                    </div>
+                `;
+            });
+
+            recordsList.innerHTML = html;
+            mostrarMensajeRegistros(`Se cargaron ${registros.length} registros.`, 'success');
+        }
+
+        function eliminarRegistro(id) {
+            if (confirm('¿Estás seguro de que quieres eliminar este registro?')) {
+                const registros = obtenerRegistros();
+                const registrosFiltrados = registros.filter(registro => registro.id !== id);
+                localStorage.setItem(CLAVE_ALMACENAMIENTO, JSON.stringify(registrosFiltrados));
+                cargarRegistros();
+                mostrarMensajeRegistros('Registro eliminado correctamente.', 'success');
+            }
+        }
+
+        function limpiarTodosLosRegistros() {
+            if (confirm('¿Estás seguro de que quieres eliminar TODOS los registros? Esta acción no se puede deshacer.')) {
+                localStorage.removeItem(CLAVE_ALMACENAMIENTO);
+                cargarRegistros();
+                mostrarMensajeRegistros('Todos los registros han sido eliminados.', 'info');
+            }
+        }
+
+        // =============================================
+        // FUNCIONES DE EXPORTACIÓN
+        // =============================================
+        function exportarAExcel() {
+            if (!validarFormulario()) {
+                mostrarMensaje('Por favor, completa todos los campos requeridos', 'error');
+                return;
+            }
+            
+            const datos = {
+                paseador: document.getElementById('paseador').value,
+                fecha: document.getElementById('fecha').value,
+                inicio: document.getElementById('inicio').value,
+                fin: document.getElementById('fin').value,
+                perros: perrosSeleccionados.map(p => p.nombre).join(', '),
+                observaciones: document.getElementById('observaciones').value,
+                timestamp: new Date().toLocaleString('es-ES')
+            };
+            
+            const csvContent = crearCSV([datos]);
+            descargarCSV(csvContent, `paseo_${datos.fecha}_${datos.paseador.replace(' ', '_')}.csv`);
+            mostrarMensaje('Datos exportados correctamente a Excel/CSV', 'success');
+        }
+
+        function exportarTodosLosDatos() {
+            const registros = obtenerRegistros();
+            if (registros.length === 0) {
+                mostrarMensajeRegistros('No hay registros para exportar.', 'error');
+                return;
+            }
+
+            const datosFormateados = registros.map(registro => ({
+                paseador: registro.paseador,
+                fecha: registro.fecha,
+                inicio: registro.inicio,
+                fin: registro.fin,
+                perros: registro.perros.join(', '),
+                observaciones: registro.observaciones,
+                timestamp: new Date(registro.timestamp).toLocaleString('es-ES')
+            }));
+
+            const csvContent = crearCSV(datosFormateados);
+            descargarCSV(csvContent, `todos_los_paseos_${new Date().toISOString().split('T')[0]}.csv`);
+            mostrarMensajeRegistros('Todos los datos exportados correctamente.', 'success');
+        }
+
+        function crearCSV(datos) {
+            const headers = ['Paseador', 'Fecha', 'Hora Inicio', 'Hora Fin', 'Perros', 'Observaciones', 'Fecha de Registro'];
+            let csv = headers.join(',') + '\n';
+            
+            datos.forEach(fila => {
+                const valores = [
+                    fila.paseador,
+                    fila.fecha,
+                    fila.inicio,
+                    fila.fin,
+                    `"${fila.perros.replace(/"/g, '""')}"`,
+                    `"${(fila.observaciones || '').replace(/"/g, '""')}"`,
+                    fila.timestamp
+                ];
+                csv += valores.join(',') + '\n';
+            });
+            
+            return csv;
+        }
+
+        function descargarCSV(csvContent, filename) {
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            
+            if (link.download !== undefined) {
+                const url = URL.createObjectURL(blob);
+                link.setAttribute('href', url);
+                link.setAttribute('download', filename);
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+        }
+
+        // =============================================
+        // FUNCIONES UTILITARIAS
+        // =============================================
+        function validarFormulario() {
+            const paseador = document.getElementById('paseador').value;
+            const fecha = document.getElementById('fecha').value;
+            const inicio = document.getElementById('inicio').value;
+            const fin = document.getElementById('fin').value;
+            
+            if (!paseador || !fecha || !inicio || !fin) {
+                return false;
+            }
+            
+            if (perrosSeleccionados.length === 0) {
+                mostrarMensaje('Debes seleccionar al menos un perro para el paseo', 'error');
+                return false;
+            }
+            
+            return true;
+        }
+
+        function limpiarFormulario() {
+            if (confirm('¿Estás seguro de que quieres limpiar todo el formulario?')) {
+                document.getElementById('paseador').value = '';
+                document.getElementById('fecha').value = new Date().toISOString().split('T')[0];
+                document.getElementById('inicio').value = '';
+                document.getElementById('fin').value = '';
+                document.getElementById('observaciones').value = '';
+                
+                perrosSeleccionados = [];
+                actualizarVistaSeleccionados();
+                actualizarContador();
+                
+                mostrarMensaje('Formulario limpiado correctamente', 'success');
+            }
+        }
+
+        function mostrarMensaje(texto, tipo) {
+            const messageElement = document.getElementById('message');
+            messageElement.textContent = texto;
+            messageElement.className = `message ${tipo}`;
+            messageElement.classList.remove('hidden');
+            
+            setTimeout(() => {
+                messageElement.classList.add('hidden');
+            }, 5000);
+        }
+
+        function mostrarMensajeRegistros(texto, tipo) {
+            const messageElement = document.getElementById('records-message');
+            messageElement.textContent = texto;
+            messageElement.className = `message ${tipo}`;
+            messageElement.classList.remove('hidden');
+            
+            setTimeout(() => {
+                messageElement.classList.add('hidden');
+            }, 5000);
+        }
+    </script>
+</body>
+</html>
